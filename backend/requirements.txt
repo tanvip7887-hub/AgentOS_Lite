@@ -1,0 +1,47 @@
+# FastAPI & API Development
+fastapi>=0.110.0
+uvicorn>=0.28.0
+python-multipart>=0.0.9
+pydantic>=2.6.0
+pydantic-settings>=2.2.1
+python-dotenv>=1.0.1
+requests>=2.31.0
+httpx>=0.27.0
+langchain-chroma>=0.1.0
+
+# AI Agent Framework
+langchain>=0.1.13
+langgraph>=0.0.30
+langchain-core>=0.1.33
+langchain-community>=0.0.29
+langchain-ollama>=0.0.1
+
+# Local LLM
+ollama>=0.1.8
+
+# Vector Database & Embeddings
+chromadb>=0.4.24
+sentence-transformers>=2.6.0
+transformers>=4.39.0
+torch>=2.2.0
+
+# Document Processing (PDF, DOCX, PPTX)
+pymupdf>=1.24.0
+python-docx>=1.1.0
+python-pptx>=0.6.23
+
+# Database & Migrations
+sqlalchemy>=2.0.28
+psycopg2-binary>=2.9.9
+alembic>=1.13.1
+
+# Monitoring & Metrics
+prometheus-client>=0.20.0
+psutil>=5.9.8
+
+# Utilities
+numpy>=1.26.4
+pandas>=2.2.1
+aiohttp>=3.9.3
+loguru>=0.7.2
+tqdm>=4.66.2
