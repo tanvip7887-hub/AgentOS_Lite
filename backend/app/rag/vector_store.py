@@ -60,23 +60,27 @@ class VectorStore:
         """
         return self.collection.count()
 
-    def has_document_by_hash(self, hash_value: str) -> bool:
+    def has_document_by_hash(self, hash_value: str) -> str | None:
         """
         Check if a document with the given content hash already exists in the collection.
         Checks for `content_hash` first, and falls back to `file_hash` for backwards compatibility.
+        Returns the existing document_id if found, otherwise None.
         """
         if not hash_value:
-            return False
+            return None
             
         res_content = self.collection.get(
             where={"content_hash": hash_value},
             limit=1
         )
         if len(res_content.get("ids", [])) > 0:
-            return True
+            return res_content["metadatas"][0].get("document_id")
             
         res_file = self.collection.get(
             where={"file_hash": hash_value},
             limit=1
         )
-        return len(res_file.get("ids", [])) > 0
+        if len(res_file.get("ids", [])) > 0:
+            return res_file["metadatas"][0].get("document_id")
+            
+        return None

@@ -32,23 +32,41 @@ AgentOS Lite features an advanced, multi-format RAG pipeline designed for robust
 - **Smart Deduplication**: Employs deterministic SHA-256 content-based hashing on the normalized text. This prevents duplicate data ingestion, even across different file formats (e.g., a PDF and DOCX with the exact same text are identified as cross-format duplicates and skipped).
 - **Vector Storage**: Processed chunks are embedded and stored in ChromaDB for low-latency semantic search.
 
-### Multi-Tiered Retrieval Logic
-The system implements a three-tiered decision matrix based on ChromaDB vector distance (relevance scores) to ensure high-fidelity answers:
-- **HIGH Confidence**: Direct, strictly context-grounded response using the retrieved document chunks.
-- **MEDIUM Confidence**: Synthesized response acknowledging the context but leveraging the LLM's broader knowledge base for better context bridging.
-- **LOW Confidence (Fallback)**: If document relevance is poor, the system autonomously routes the query to a local **Ollama** fallback agent for a general-knowledge response, preventing hallucinations from irrelevant documents.
+### Multi-Tiered Semantic Relevance Logic
+The system implements a three-tiered semantic relevance matrix based on ChromaDB vector distance, completely decoupling true context relevance from misleading "model accuracy" metrics:
+- **HIGH Relevance**: Direct, strictly context-grounded response using the highly-correlated retrieved document chunks.
+- **MEDIUM Relevance**: Synthesized response acknowledging the context but leveraging the LLM's broader knowledge base for better context bridging.
+- **LOW Relevance (Fallback)**: If document relevance is poor or an unrelated query is asked, the system autonomously routes the query to a local **Ollama** fallback agent for a general-knowledge response, strictly preventing context hallucinations.
 
 ### API Endpoints
 The FastAPI backend exposes the following core endpoints for the RAG pipeline:
-- `POST /api/v1/rag/ingest`: Upload and index documents (`multipart/form-data` with `file`).
-- `POST /api/v1/rag/query`: Ask questions against the indexed knowledge base.
+- `POST /api/rag/upload`: Upload and index documents (`multipart/form-data` with `file`).
+- `POST /api/rag/query`: Ask questions against the indexed knowledge base.
 
 **Example Usage (Querying):**
 ```json
-// POST /api/v1/rag/query
+// POST /api/rag/query
 {
-  "query": "What are the core features of AgentOS Lite?",
+  "question": "What are the core features of AgentOS Lite?",
   "top_k": 3
+}
+```
+
+**Example Response:**
+```json
+{
+  "question": "What are the core features of AgentOS Lite?",
+  "answer": "AgentOS Lite features an intelligent workspace, dynamic AI agents, a premium Next.js UI, and a robust RAG backend...",
+  "sources": [
+    {
+      "page": 1,
+      "chunk_index": 2,
+      "distance": 0.35,
+      "document_id": "uuid-here",
+      "document_name": "overview.pdf"
+    }
+  ],
+  "level": "HIGH"
 }
 ```
 
@@ -103,9 +121,13 @@ python -m venv venv
 pip install fastapi uvicorn python-multipart pydantic python-dotenv langchain langgraph langchain-google-genai chromadb psycopg2-binary sqlalchemy alembic
 
 # Start the server
-uvicorn main:app --reload
+# (Recommended: Use the start script to avoid port conflicts with ChromaDB)
+start.bat
+
+# Or manually:
+uvicorn app.main:app --port 8080 --reload
 ```
-> The API will be available at [http://localhost:8000](http://localhost:8000).
+> The API will be available at [http://localhost:8080](http://localhost:8080).
 swagger - http://localhost:8080/docs
 health - http://localhost:8080/health
 ---

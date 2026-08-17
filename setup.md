@@ -87,10 +87,15 @@ The backend handles the LangChain agents and FastAPI routes.
    OLLAMA_MODEL="llama3"
    ```
 5. Start the FastAPI development server:
+   (Recommended: Use the start script to avoid port conflicts with ChromaDB)
    ```bash
-   uvicorn main:app --reload
+   start.bat
    ```
-   *The API will be accessible at `http://localhost:8000`*
+   Or manually:
+   ```bash
+   uvicorn app.main:app --port 8080 --reload
+   ```
+   *The API will be accessible at `http://localhost:8080`*
 
 ---
 

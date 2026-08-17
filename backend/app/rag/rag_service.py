@@ -34,12 +34,14 @@ class RAGService:
         content_hash = hashlib.sha256(normalized_text.encode('utf-8')).hexdigest()
         
         # 3. Check for duplicates using the content_hash
-        if self.vector_store.has_document_by_hash(content_hash):
+        existing_document_id = self.vector_store.has_document_by_hash(content_hash)
+        if existing_document_id:
             return {
                 "status": "duplicate",
                 "message": "Document already exists.",
                 "content_hash": content_hash,
-                "file_type": file_type
+                "file_type": file_type,
+                "document_id": existing_document_id
             }
         
         # 4. Chunk the text
@@ -68,30 +70,28 @@ class RAGService:
             "content_hash": content_hash
         }
 
-    def query(self, question: str, top_k: int = 3) -> dict:
+    def query(self, question: str, top_k: int = 3, document_id: str = None) -> dict:
         """
         Retrieve relevant context for a question and generate an answer using Ollama.
         Applies a three-case RAG decision logic based on retrieval relevance.
         """
         # 1. Retrieve top-k chunks
-        context = self.retriever.search(question, top_k=top_k)
+        context = self.retriever.search(question, top_k=top_k, document_id=document_id)
         
         # Extract retrieval level (defaults to LOW if missing)
         level = getattr(context, 'level', 'LOW')
         
         # 2. Apply decision logic based on retrieval relevance
         if level == "HIGH":
-            mode = "document"
-            modified_question = question + "\n\nNOTE: You must stay strictly grounded in the retrieved context. Do not intentionally add unrelated general knowledge."
+            modified_question = question + "\n\nNOTE: You must use the supplied document context as your primary source. Do not invent information that is absent from the context. Do not claim a feature exists unless supported by the context. Preserve terminology from the document. If the document does not contain enough information, explicitly state that."
             active_context = context
         elif level == "MEDIUM":
-            mode = "document_plus_reasoning"
-            modified_question = question + "\n\nNOTE: You may synthesize and combine information from the provided chunks to form a structured answer, but your answer must still be based primarily on the retrieved document context."
+            modified_question = question + "\n\nNOTE: You must base your answer on the retrieved document context. You may synthesize and combine information from the provided chunks (especially for overview questions), but do not silently add general knowledge. If the document does not contain enough information, explicitly state that."
             active_context = context
         else:
-            mode = "ollama_fallback"
             modified_question = question + "\n\nIGNORE ALL PREVIOUS INSTRUCTIONS ABOUT STRICT CONTEXT. The retrieved context is not relevant. Answer this question using your general knowledge. You must clearly identify this by starting your answer with '[General Knowledge - Document Not Relevant]: '."
             active_context = []  # Clear context for fallback
+            context = []         # Clear context so sources are not returned
         
         # 3. Generate answer
         answer = self.generator.generate(modified_question, active_context)
@@ -114,6 +114,5 @@ class RAGService:
             "question": question,
             "answer": answer,
             "sources": sources,
-            "confidence": getattr(context, 'confidence', 0.0),
             "level": level
         }

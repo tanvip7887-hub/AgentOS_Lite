@@ -10,6 +10,7 @@ rag_service = RAGService()
 class QueryRequest(BaseModel):
     question: str
     top_k: int = 3
+    document_id: str | None = None
 
 @router.post("/upload")
 async def upload_document(file: UploadFile = File(...)):
@@ -44,6 +45,13 @@ async def upload_document(file: UploadFile = File(...)):
         if result.get("status") == "error":
             raise HTTPException(status_code=400, detail=result.get("message"))
             
+        # If it's a duplicate, result already has the correct existing document_id.
+        # Otherwise, we append the newly generated ones.
+        if "document_id" not in result:
+            result["document_id"] = document_id
+        if "document_name" not in result:
+            result["document_name"] = document_name
+            
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to process document: {e}")
@@ -67,7 +75,7 @@ async def query_rag(request: QueryRequest):
         raise HTTPException(status_code=400, detail="top_k must be greater than 0.")
         
     try:
-        result = rag_service.query(request.question, top_k=request.top_k)
+        result = rag_service.query(request.question, top_k=request.top_k, document_id=request.document_id)
         return result
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
